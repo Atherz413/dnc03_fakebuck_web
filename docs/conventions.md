@@ -1,0 +1,186 @@
+# Frontend conventions
+
+แนวทางการเขียนโค้ดของ `web/` (Next.js) ที่ใช้อยู่ในโปรเจกต์นี้ โค้ดใหม่ควรเขียนให้ตรงกับเอกสารนี้ ถ้าจะเปลี่ยนแนวทาง ให้แก้เอกสารนี้ไปพร้อมกัน
+
+## Stack
+
+|                 |                                                                        |
+| --------------- | ---------------------------------------------------------------------- |
+| Framework       | Next.js 16.4 (App Router, `cacheComponents` เปิดอยู่), React 19           |
+| ภาษา            | TypeScript                                                             |
+| Styling         | Tailwind CSS v4, shadcn/ui (base `radix`, style `nova`, icon `lucide`) |
+| Form            | react-hook-form + zod 4 (`@hookform/resolvers`)                        |
+| HTTP client     | axios (ใช้ฝั่ง server เท่านั้น)                                              |
+| Package manager | pnpm                                                                   |
+
+Next.js เวอร์ชันนี้มี breaking changes จากที่คุ้นเคย ก่อนใช้ API ไหนให้อ่านคู่มือใน `node_modules/next/dist/docs/` ก่อน
+
+## คำสั่งที่ต้องผ่านก่อน commit
+
+```bash
+pnpm format        # prettier: singleQuote, trailingComma "all"
+pnpm lint
+pnpm exec tsc --noEmit
+```
+
+## โครงสร้างโฟลเดอร์
+
+```
+src/
+├── app/                      # route เท่านั้น: page, layout, metadata
+│   ├── (auth)/               # route group ที่ใช้ layout เดียวกัน
+│   │   ├── layout.tsx
+│   │   └── register/page.tsx
+│   ├── layout.tsx
+│   └── globals.css           # theme (สี Facebook) และ CSS variables
+├── components/
+│   ├── ui/                   # component จาก shadcn CLI
+│   └── logo.tsx              # component ที่ใช้ร่วมกันหลาย feature
+├── features/
+│   └── <feature>/
+│       ├── actions/          # Server Actions      <name>.action.ts
+│       ├── api/              # เรียก NestJS API     <feature>.api.ts
+│       ├── components/       # UI ของ feature       <name>.tsx
+│       ├── schemas/          # zod schema          <name>.schema.ts
+│       └── types.ts          # type ของ feature
+└── lib/
+    ├── api.ts                # axios instance, ApiError
+    └── utils.ts              # cn
+```
+
+- `app/` มีแค่การประกอบหน้า ส่วน logic และ form อยู่ใน `features/<feature>/`
+- component ที่ใช้แค่ feature เดียวอยู่ใน feature นั้น ถ้าใช้หลาย feature ค่อยย้ายไป `components/`
+
+## การตั้งชื่อ
+
+| สิ่งที่ตั้งชื่อ         | รูปแบบ                                                         | ตัวอย่าง                                                                         |
+| --------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| ไฟล์             | kebab-case + suffix ตามชนิด                                    | `register-form.tsx`, `register.action.ts`, `register.schema.ts`, `auth.api.ts` |
+| Component       | PascalCase, named export                                      | `export function RegisterForm()`                                               |
+| Page / Layout   | default export (Next.js บังคับ) ชื่อลงท้าย `Page` / `Layout`       | `export default function RegisterPage()`                                       |
+| Server Action   | `<verb>Action`                                                | `registerAction`                                                               |
+| ผลลัพธ์ของ action | `<Name>ActionResult`                                          | `RegisterActionResult`                                                         |
+| ฟังก์ชันเรียก API   | กริยา + คำนาม                                                  | `registerUser`                                                                 |
+| zod schema      | `<name>Schema`                                                | `registerSchema`                                                               |
+| type จาก schema | `<Name>FormInput` (ก่อน parse), `<Name>FormValues` (หลัง parse) | `RegisterFormInput`                                                            |
+| ค่าคงที่ของโมดูล    | UPPER_SNAKE_CASE                                              | `FORM_ERROR`                                                                   |
+
+## Import
+
+- ข้ามโฟลเดอร์ระดับบนใช้ alias `@/` เช่น `@/components/ui/button`, `@/lib/api`
+- ภายใน feature เดียวกันใช้ relative path เช่น `../schemas/register.schema`
+- import ที่เป็น type อย่างเดียวให้ใส่ `type` เช่น `import { api, type ApiSuccess } from '@/lib/api'`
+- โค้ดของเรา import `cn` จาก `@/lib/utils` ส่วนไฟล์ใน `components/ui/` ที่ shadcn สร้าง import จาก `'cn'` ตรง ๆ ปล่อยไว้แบบนั้นได้
+
+## การเรียก API (BFF)
+
+Browser ไม่เรียก NestJS API ตรง ทุก request ผ่าน Next.js server ก่อน
+
+```
+Client Component  →  Server Action  →  features/<f>/api  →  lib/api (axios)  →  NestJS API
+```
+
+- `API_URL` เป็นค่าฝั่ง server เท่านั้น ห้ามใส่ prefix `NEXT_PUBLIC_` ค่าตัวอย่างอยู่ใน `.env.example`
+- `lib/api.ts` และไฟล์ใน `features/<f>/api/` ต้องขึ้นต้นด้วย `import 'server-only'` ถ้า Client Component import เข้าไป build จะพังทันที แทนที่จะส่ง `API_URL` ไปถึง browser
+- ไม่มี service layer ใน web เพราะ business logic อยู่ใน NestJS ชั้น api ทำแค่ยิง request แล้วแกะผลลัพธ์
+- ฟังก์ชันในชั้น api ต้องแกะซอง `{ data }` ของ API ก่อนคืนค่า
+- ส่ง body โดยเลือก field เอง ห้ามส่ง object จากฟอร์มไปทั้งก้อน เช่น อย่าให้ `confirmPassword` หลุดไป
+- web ประกาศ type ของตัวเองใน `features/<f>/types.ts` ห้าม import type จาก repo `api` วันที่ส่งมาทาง JSON ใช้ type `string`
+
+## Error
+
+### ชั้น API
+
+- error ทุกตัวที่ออกจาก `api` เป็น `ApiError` (`status`, `code`, `message`, `details`) เสมอ เพราะ response interceptor ใน `lib/api.ts` แปลงให้
+- `AxiosError` ห้ามหลุดออกนอก `lib/api.ts` เพราะ `config.data` ของมันมี request body เช่นรหัสผ่าน
+- code ที่ web สร้างเอง:
+
+| `code`                | `status` | เกิดเมื่อ                                  |
+| --------------------- | -------- | --------------------------------------- |
+| `NETWORK_ERROR`       | `0`      | API ไม่ตอบ (ปิดอยู่, timeout)               |
+| `UNEXPECTED_RESPONSE` | ตามที่ได้รับ | มีคำตอบแต่ไม่ใช่รูปแบบ `{ error: { code } }` |
+| `UNKNOWN_ERROR`       | `0`      | error ที่ไม่ได้มาจาก axios                  |
+
+### Server Action
+
+- **ห้าม throw** ให้คืนผลลัพธ์แบบนี้แทน
+
+```ts
+type XxxActionResult =
+  | { ok: true }
+  | {
+      ok: false;
+      fieldErrors: Partial<Record<Field, string>>;
+      formError?: string;
+    };
+```
+
+- แปลง `error.code` เป็นข้อความภาษาไทยที่ field ที่เกี่ยวข้อง เช่น `EMAIL_ALREADY_EXISTS` → `email` ส่วน `VALIDATION_ERROR` ให้ไปที่ field ตาม `details[].field`
+- error ที่ไม่ใช่ของ field ใดให้คืนเป็น `formError` ข้อความกลาง ๆ
+- log แค่ `status` กับ `code` ห้าม log ทั้ง error object หรือ input
+- ถ้าจะใช้ `redirect()` ให้เรียกนอก `try/catch`
+
+### Client
+
+- เรียก action ใน `try/catch` ถ้าเข้า catch แปลว่าเชื่อมต่อ Next.js server ไม่ได้ ให้แสดงเป็น form error
+- form error เก็บใน `form.setError('root.server', …)` แล้วแสดงด้วย `<Alert variant="destructive">` เป็นอันแรกใน `FieldGroup` RHF จะล้าง root error ให้เองตอน submit ครั้งถัดไป
+
+## Server Actions
+
+- ไฟล์ขึ้นต้นด้วย `'use server'`
+- รับ `input: unknown` เพราะ Server Action เป็น endpoint สาธารณะที่ใครก็เรียกได้โดยไม่ผ่านฟอร์ม
+- validate ซ้ำด้วย schema เดียวกับฟอร์ม (`safeParse` + `z.flattenError`) แล้วคืน `fieldErrors`
+
+## Form
+
+- ใช้ react-hook-form + `zodResolver(schema)` ระบุ generic ครบ `useForm<FormInput, unknown, FormValues>`
+- `mode: 'onTouched'` และกำหนด `defaultValues` ทุก field เป็น `''`
+- `<form noValidate>` ปิด validation ของ browser ให้ zod จัดการ
+- แต่ละ field ใช้ `Controller` + `Field` ของ shadcn
+
+```tsx
+<Controller
+  name="email"
+  control={form.control}
+  render={({ field, fieldState }) => (
+    <Field data-invalid={fieldState.invalid}>
+      <FieldLabel htmlFor={field.name}>อีเมล</FieldLabel>
+      <Input
+        {...field}
+        id={field.name}
+        type="email"
+        autoComplete="email"
+        aria-invalid={fieldState.invalid}
+      />
+      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+    </Field>
+  )}
+/>
+```
+
+- ใส่ `autoComplete` ให้ตรงชนิดของช่อง เช่น `email`, `new-password`, `current-password`
+- error ของ field ที่มาจาก server ใช้ `form.setError(name, { type: 'server', message })`
+- pending state ใช้ `useTransition` ห่อการเรียก action ไว้ใน `startTransition(async () => …)` แล้วให้ปุ่มเป็น `disabled={isPending}` พร้อม `<Spinner data-icon="inline-start" />`
+- schema ฝั่ง web เขียนกฎให้ตรงกับ API และใส่ comment บอกว่า API เป็นตัวจริง (source of truth) ข้อความ error ใน schema เป็นภาษาไทย
+
+## UI (shadcn/ui)
+
+- เพิ่ม component ด้วย `pnpm dlx shadcn@latest add <name>` แล้วรัน prettier กับไฟล์ที่ได้ ห้ามเขียน component ที่ shadcn มีให้อยู่แล้วขึ้นเอง
+- ใช้สีแบบ semantic (`text-muted-foreground`, `bg-primary`, `text-destructive`) ห้ามใช้สีดิบอย่าง `bg-blue-500` สีของ theme แก้ที่ `globals.css` ที่เดียว
+- `className` ใช้จัด layout เท่านั้น ห้ามใช้ override สีหรือ typography ของ component ถ้าต้องการหน้าตาแบบใหม่ให้เพิ่ม variant เช่น `variant="success"` ของ Button
+- ระยะห่างใช้ `flex` / `grid` + `gap-*` ห้ามใช้ `space-x-*` / `space-y-*` ส่วนขนาดที่กว้างเท่าสูงใช้ `size-*`
+- class ที่มีเงื่อนไขใช้ `cn()`
+- icon ใน Button ใส่ `data-icon="inline-start"` หรือ `"inline-end"` และไม่ต้องใส่ class ขนาด
+- ข้อความแจ้งเตือนใช้ `Alert` ห้ามสร้าง `div` จัดสไตล์เอง
+- Button ไม่มี prop `isLoading` ให้ประกอบเองจาก `Spinner` + `disabled`
+
+## ภาษาและ comment
+
+- ข้อความที่ผู้ใช้เห็นเป็นภาษาไทย
+- ชื่อในโค้ด, comment และ commit message เป็นภาษาอังกฤษ
+- comment อธิบายว่า _ทำไม_ ถึงเขียนแบบนี้ ไม่ใช่เล่าว่าโค้ดทำอะไร
+
+## Git
+
+- commit message แบบ Conventional Commits เช่น `feat: …`, `chore: …`, `fix: …`
+- หนึ่ง commit ต่อหนึ่งเรื่อง ถ้างานหลายเรื่องให้แยก commit
