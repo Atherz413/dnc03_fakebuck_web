@@ -1,8 +1,7 @@
 import 'server-only';
 
 import { cookies } from 'next/headers';
-
-const ACCESS_TOKEN_COOKIE = 'access_token';
+import { ACCESS_TOKEN_COOKIE } from './session-cookie';
 
 // The cookie goes this many seconds before the token does, so a request sent
 // just before expiry doesn't reach the API with an expired token.
@@ -28,6 +27,13 @@ export async function setAccessToken(token: string): Promise<void> {
       readExpiry(token) - Math.floor(Date.now() / 1000) - EXPIRY_BUFFER_SECONDS,
     ),
   });
+}
+
+// Logs the browser out. The token itself stays valid until it expires: the
+// API has no way to revoke it.
+export async function clearAccessToken(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(ACCESS_TOKEN_COOKIE);
 }
 
 // Reads the exp claim (seconds since epoch) without verifying the signature:

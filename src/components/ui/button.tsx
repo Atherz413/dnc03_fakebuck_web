@@ -32,6 +32,9 @@ const buttonVariants = cva(
         'icon-sm':
           'size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',
         'icon-lg': 'size-9',
+        // The round 40px icon buttons of the Facebook header.
+        'icon-round':
+          "size-10 rounded-full [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {
