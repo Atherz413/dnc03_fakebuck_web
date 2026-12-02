@@ -1,43 +1,100 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import {
+  registerSchema,
+  type RegisterFormInput,
+  type RegisterFormValues,
+} from '../schemas/register.schema';
 
 export function RegisterForm() {
+  const form = useForm<RegisterFormInput, unknown, RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    // Validate a field once the user leaves it, then on every change.
+    mode: 'onTouched',
+    defaultValues: { email: '', password: '', confirmPassword: '' },
+  });
+
+  function onSubmit(values: RegisterFormValues) {
+    // Placeholder until the form calls the API.
+    console.log('register', { email: values.email });
+  }
+
   return (
-    // UI only for now. method="post" keeps the password out of the URL if the
-    // form is submitted before a submit handler exists.
-    <form method="post">
+    <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
       <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="email">อีเมล</FieldLabel>
-          <Input id="email" name="email" type="email" autoComplete="email" />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="password">รหัสผ่านใหม่</FieldLabel>
-          <Input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-          />
-          <FieldDescription>
-            8–128 ตัวอักษร ใช้ได้เฉพาะ A-Z a-z 0-9 และ @ _ !
-          </FieldDescription>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="confirmPassword">ยืนยันรหัสผ่าน</FieldLabel>
-          <Input
-            id="confirmPassword"
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-          />
-        </Field>
+        <Controller
+          name="email"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>อีเมล</FieldLabel>
+              <Input
+                {...field}
+                id={field.name}
+                type="email"
+                autoComplete="email"
+                aria-invalid={fieldState.invalid}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          name="password"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>รหัสผ่านใหม่</FieldLabel>
+              <Input
+                {...field}
+                onChange={(event) => {
+                  field.onChange(event);
+                  // Keep "passwords don't match" in sync, but only once the
+                  // user has visited the confirm field.
+                  if (form.getFieldState('confirmPassword').isTouched) {
+                    void form.trigger('confirmPassword');
+                  }
+                }}
+                id={field.name}
+                type="password"
+                autoComplete="new-password"
+                aria-invalid={fieldState.invalid}
+              />
+              <FieldDescription>
+                8–128 ตัวอักษร ใช้ได้เฉพาะ A-Z a-z 0-9 และ @ _ !
+              </FieldDescription>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          name="confirmPassword"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>ยืนยันรหัสผ่าน</FieldLabel>
+              <Input
+                {...field}
+                id={field.name}
+                type="password"
+                autoComplete="new-password"
+                aria-invalid={fieldState.invalid}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
         <Button type="submit" variant="success" size="lg">
           สมัครใช้งาน
         </Button>
