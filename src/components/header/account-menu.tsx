@@ -1,6 +1,7 @@
 'use client';
 
 import { LogOutIcon, UserIcon, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -68,6 +69,22 @@ export function AccountMenu() {
         <TooltipContent>บัญชีของคุณ</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="w-80">
+        {/* The raised profile card at the top of Facebook's menu. */}
+        <div className="mb-2 rounded-lg p-1 shadow-md">
+          <DropdownMenuGroup>
+            <DropdownMenuItem size="lg" asChild>
+              <Link href="/profile">
+                {/* Name and picture come once the header loads the user. */}
+                <Avatar size="lg">
+                  <AvatarFallback>
+                    <UserIcon />
+                  </AvatarFallback>
+                </Avatar>
+                โปรไฟล์ของคุณ
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </div>
         <DropdownMenuGroup>
           <DropdownMenuItem size="lg" disabled={isPending} onSelect={logout}>
             <ItemIcon icon={LogOutIcon} />

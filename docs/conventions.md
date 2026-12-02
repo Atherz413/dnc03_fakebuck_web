@@ -197,6 +197,7 @@ type XxxActionResult =
   - `Button` `variant="success"` (ปุ่มเขียว) และ `size="icon-round"` (ปุ่มกลม 40px แบบใน header)
   - `InputGroup` `variant="pill"` (ช่องเทาไม่มีขอบ แบบช่องค้นหาของ Facebook เตรียมไว้ใช้ตอนทำ search)
 - header และเมนูบัญชีใส่เฉพาะส่วนที่มีหน้าหรือทำงานได้จริง ห้ามใส่ปุ่มหรือแท็บที่กดแล้วไม่มีอะไรเกิดขึ้น ให้เพิ่มเข้าไปพร้อมกับ feature ของมัน
+  - `Avatar` `size="xl"` (รูปโปรไฟล์ 168px มีขอบขาว แบบหน้าโปรไฟล์ Facebook)
   - `DropdownMenuItem` `size="lg"` (รายการใหญ่ ตัวหนังสือ 15px แบบเมนูบัญชีของ Facebook)
 - shadcn CLI จะถามว่าจะเขียนทับ component ที่เราแก้ไว้ไหม (เช่น `button.tsx`) ให้ตอบ no ทุกครั้ง ไม่อย่างนั้น variant ที่เพิ่มไว้จะหาย
 - ระยะห่างใช้ `flex` / `grid` + `gap-*` ห้ามใช้ `space-x-*` / `space-y-*` ส่วนขนาดที่กว้างเท่าสูงใช้ `size-*`
