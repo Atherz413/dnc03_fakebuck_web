@@ -195,7 +195,8 @@ type XxxActionResult =
 - ใช้สีแบบ semantic (`text-muted-foreground`, `bg-primary`, `text-destructive`) ห้ามใช้สีดิบอย่าง `bg-blue-500` สีของ theme แก้ที่ `globals.css` ที่เดียว
 - `className` ใช้จัด layout เท่านั้น ห้ามใช้ override สีหรือ typography ของ component ถ้าต้องการหน้าตาแบบใหม่ให้เพิ่ม variant ใน component เลย ที่มีอยู่แล้ว:
   - `Button` `variant="success"` (ปุ่มเขียว) และ `size="icon-round"` (ปุ่มกลม 40px แบบใน header)
-  - `InputGroup` `variant="pill"` (ช่องเทาไม่มีขอบ แบบช่องค้นหาใน header)
+  - `InputGroup` `variant="pill"` (ช่องเทาไม่มีขอบ แบบช่องค้นหาของ Facebook เตรียมไว้ใช้ตอนทำ search)
+- header และเมนูบัญชีใส่เฉพาะส่วนที่มีหน้าหรือทำงานได้จริง ห้ามใส่ปุ่มหรือแท็บที่กดแล้วไม่มีอะไรเกิดขึ้น ให้เพิ่มเข้าไปพร้อมกับ feature ของมัน
   - `DropdownMenuItem` `size="lg"` (รายการใหญ่ ตัวหนังสือ 15px แบบเมนูบัญชีของ Facebook)
 - shadcn CLI จะถามว่าจะเขียนทับ component ที่เราแก้ไว้ไหม (เช่น `button.tsx`) ให้ตอบ no ทุกครั้ง ไม่อย่างนั้น variant ที่เพิ่มไว้จะหาย
 - ระยะห่างใช้ `flex` / `grid` + `gap-*` ห้ามใช้ `space-x-*` / `space-y-*` ส่วนขนาดที่กว้างเท่าสูงใช้ `size-*`

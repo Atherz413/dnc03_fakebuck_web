@@ -1,24 +1,25 @@
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { HeaderActions } from './header-actions';
+import { AccountMenu } from './account-menu';
 import { HeaderNav } from './header-nav';
-import { HeaderSearch } from './header-search';
 
-// The top bar of every signed-in page: logo and search on the left, the main
-// tabs in the middle, round action buttons and the account on the right.
+// The top bar of every signed-in page, laid out like Facebook's: logo on the
+// left, tabs in the middle, account menu on the right. It shows only what
+// works; search and the round action buttons come with their features.
 export function Header() {
   return (
     <TooltipProvider delayDuration={300}>
       <header className="sticky top-0 z-50 grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-card px-4 shadow-sm">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center">
           <Link href="/" aria-label="Fakebuck หน้าหลัก">
             <Logo className="text-3xl" />
           </Link>
-          <HeaderSearch />
         </div>
         <HeaderNav />
-        <HeaderActions />
+        <div className="flex items-center justify-end">
+          <AccountMenu />
+        </div>
       </header>
     </TooltipProvider>
   );

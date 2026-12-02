@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  Gamepad2Icon,
-  HouseIcon,
-  StoreIcon,
-  TvMinimalPlayIcon,
-  UsersIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { HouseIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -23,14 +16,9 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-// Only "/" exists so far; the other routes come with their features.
-const NAV_ITEMS: NavItem[] = [
-  { href: '/', label: 'หน้าหลัก', icon: HouseIcon },
-  { href: '/watch', label: 'วิดีโอ', icon: TvMinimalPlayIcon },
-  { href: '/marketplace', label: 'Marketplace', icon: StoreIcon },
-  { href: '/groups', label: 'กลุ่ม', icon: UsersIcon },
-  { href: '/gaming', label: 'เกม', icon: Gamepad2Icon },
-];
+// Only pages that exist; add a tab when its page is built (Facebook also has
+// video, Marketplace, groups and gaming).
+const NAV_ITEMS: NavItem[] = [{ href: '/', label: 'หน้าหลัก', icon: HouseIcon }];
 
 function isActive(pathname: string, href: string): boolean {
   return href === '/'

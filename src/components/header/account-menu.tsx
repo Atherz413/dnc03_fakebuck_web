@@ -1,15 +1,6 @@
 'use client';
 
-import {
-  ChevronRightIcon,
-  CircleHelpIcon,
-  LogOutIcon,
-  MessageSquareWarningIcon,
-  MoonIcon,
-  SettingsIcon,
-  UserIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { LogOutIcon, UserIcon, type LucideIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -28,33 +19,6 @@ import {
 } from '@/components/ui/tooltip';
 import { logoutAction } from '@/features/auth/actions/logout.action';
 
-interface MenuLink {
-  label: string;
-  icon: LucideIcon;
-  // Opens a sub-menu on Facebook; shown as a chevron.
-  hasSubmenu: boolean;
-}
-
-// Not wired up yet: these features don't exist.
-const MENU_LINKS: MenuLink[] = [
-  {
-    label: 'การตั้งค่าและความเป็นส่วนตัว',
-    icon: SettingsIcon,
-    hasSubmenu: true,
-  },
-  {
-    label: 'ความช่วยเหลือและการสนับสนุน',
-    icon: CircleHelpIcon,
-    hasSubmenu: true,
-  },
-  { label: 'การแสดงผลและการเข้าถึง', icon: MoonIcon, hasSubmenu: true },
-  {
-    label: 'ให้ความคิดเห็น',
-    icon: MessageSquareWarningIcon,
-    hasSubmenu: false,
-  },
-];
-
 // The gray circle each menu item's icon sits in.
 function ItemIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
@@ -64,8 +28,8 @@ function ItemIcon({ icon: Icon }: { icon: LucideIcon }) {
   );
 }
 
-// The account button on the right of the header and its menu, ending with
-// "ออกจากระบบ" as on Facebook.
+// The account button on the right of the header and its menu, styled like
+// Facebook's. Holds only items whose features exist.
 export function AccountMenu() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -105,21 +69,11 @@ export function AccountMenu() {
       </Tooltip>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>
-          {MENU_LINKS.map(({ label, icon, hasSubmenu }) => (
-            <DropdownMenuItem key={label} size="lg">
-              <ItemIcon icon={icon} />
-              {label}
-              {hasSubmenu && <ChevronRightIcon className="ml-auto" />}
-            </DropdownMenuItem>
-          ))}
           <DropdownMenuItem size="lg" disabled={isPending} onSelect={logout}>
             <ItemIcon icon={LogOutIcon} />
             ออกจากระบบ
           </DropdownMenuItem>
         </DropdownMenuGroup>
-        <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">
-          ความเป็นส่วนตัว · ข้อกำหนด · Fakebuck © 2026
-        </p>
       </DropdownMenuContent>
     </DropdownMenu>
   );
