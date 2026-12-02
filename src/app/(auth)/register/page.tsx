@@ -7,12 +7,12 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle
+  CardTitle,
 } from '@/components/ui/card';
 import { RegisterForm } from '@/features/auth/components/register-form';
 
 export const metadata: Metadata = {
-  title: 'สร้างบัญชีใหม่ | Fakebuck'
+  title: 'สร้างบัญชีใหม่ | Fakebuck',
 };
 
 export default function RegisterPage() {
