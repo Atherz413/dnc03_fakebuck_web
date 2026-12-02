@@ -1,8 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { CircleAlertIcon } from 'lucide-react';
 import { useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -13,12 +15,17 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { registerAction } from '../actions/register.action';
+import {
+  registerAction,
+  type RegisterActionResult,
+} from '../actions/register.action';
 import {
   registerSchema,
   type RegisterFormInput,
   type RegisterFormValues,
 } from '../schemas/register.schema';
+
+const CONNECTION_ERROR = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง';
 
 export function RegisterForm() {
   const form = useForm<RegisterFormInput, unknown, RegisterFormValues>({
@@ -31,7 +38,17 @@ export function RegisterForm() {
 
   function onSubmit(values: RegisterFormValues) {
     startTransition(async () => {
-      const result = await registerAction(values);
+      let result: RegisterActionResult;
+
+      try {
+        result = await registerAction(values);
+      } catch (error) {
+        // The action never throws, so this is the Next.js server being
+        // unreachable or crashing. Show it here instead of the error boundary.
+        console.error(error);
+        form.setError('root.server', { message: CONNECTION_ERROR });
+        return;
+      }
 
       if (!result.ok) {
         const names = Object.keys(result.fieldErrors) as Array<
@@ -45,13 +62,26 @@ export function RegisterForm() {
             form.setError(name, { type: 'server', message });
           }
         }
+
+        // A root error is cleared by RHF on the next submit.
+        if (result.formError) {
+          form.setError('root.server', { message: result.formError });
+        }
       }
     });
   }
 
+  const formError = form.formState.errors.root?.server?.message;
+
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
       <FieldGroup>
+        {formError && (
+          <Alert variant="destructive">
+            <CircleAlertIcon />
+            <AlertTitle>{formError}</AlertTitle>
+          </Alert>
+        )}
         <Controller
           name="email"
           control={form.control}
