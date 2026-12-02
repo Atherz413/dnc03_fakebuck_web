@@ -1,0 +1,5 @@
+# Installed by `npx skills add`; skills-lock.json pins their hash.
+.claude/skills
+skills-lock.json
+
+pnpm-lock.yaml
