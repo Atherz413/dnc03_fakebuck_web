@@ -28,14 +28,18 @@ pnpm exec tsc --noEmit
 ```
 src/
 ├── app/                      # route เท่านั้น: page, layout, metadata
-│   ├── (auth)/               # route group ที่ใช้ layout เดียวกัน
+│   ├── (auth)/               # หน้า login/register ไม่มี header
 │   │   ├── layout.tsx
 │   │   ├── login/page.tsx
 │   │   └── register/page.tsx
+│   ├── (main)/               # หน้าของคนที่ login แล้ว ใช้ header ร่วมกัน
+│   │   ├── layout.tsx
+│   │   └── page.tsx          # หน้า home
 │   ├── layout.tsx
 │   └── globals.css           # theme (สี Facebook) และ CSS variables
 ├── components/
 │   ├── ui/                   # component จาก shadcn CLI
+│   ├── header/               # header ด้านบนแบบ Facebook
 │   ├── form-error.tsx        # Alert แสดง error ของทั้งฟอร์ม
 │   └── logo.tsx              # component ที่ใช้ร่วมกันหลาย feature
 ├── features/
@@ -140,6 +144,12 @@ type XxxActionResult =
   - ตั้งด้วย `maxAge` ห้ามใช้ `expires` เพราะ `expires` อิงนาฬิกาเครื่องผู้ใช้ซึ่งอาจคลาด
   - ให้หมดก่อน token 30 วินาที (`EXPIRY_BUFFER_SECONDS`) และห้ามให้อยู่นานกว่า token
 - web ไม่ได้ตรวจลายเซ็นของ token แค่อ่าน `exp` เพื่อตั้งอายุ cookie คนที่ตรวจจริงคือ API
+- `src/proxy.ts` กันหน้า: ทุกหน้าต้อง login ยกเว้นที่อยู่ใน `PUBLIC_ROUTES` (`/login`, `/register`) ถ้ายังไม่ login จะถูกส่งไป `/login` ถ้า login แล้วเข้าหน้าสาธารณะจะถูกส่งไป `/`
+  - หน้าใหม่ที่ต้อง login ไม่ต้องทำอะไรเพิ่ม หน้าใหม่ที่ไม่ต้อง login ต้องเพิ่มเข้า `PUBLIC_ROUTES`
+  - proxy เช็กแค่ว่ามี cookie ห้ามตรวจ token หรือเรียก API ใน proxy เพราะทำงานทุก request รวมถึงตอน prefetch การตรวจจริงอยู่ที่ API
+  - proxy ปล่อย Server Action (มี header `next-action`) ผ่านเสมอ action ที่ต้อง login ต้องจัดการเองเมื่อ API ตอบ 401
+  - ชื่อ cookie อยู่ใน `lib/session-cookie.ts` ให้ proxy import ได้โดยไม่ดึง `next/headers` และ `server-only` จาก `lib/session.ts` มาด้วย
+- logout คือ `logoutAction()` ที่เรียก `clearAccessToken()` ลบ cookie อย่างเดียว เพราะ API ไม่มีที่ให้ยกเลิก token ตัว token จึงยังใช้ได้จนหมดอายุ จากนั้น client ไป `/login` ด้วย `startTransition(() => router.push('/login'))`
 
 ## Server Actions
 
@@ -183,7 +193,11 @@ type XxxActionResult =
 
 - เพิ่ม component ด้วย `pnpm dlx shadcn@latest add <name>` แล้วรัน prettier กับไฟล์ที่ได้ ห้ามเขียน component ที่ shadcn มีให้อยู่แล้วขึ้นเอง
 - ใช้สีแบบ semantic (`text-muted-foreground`, `bg-primary`, `text-destructive`) ห้ามใช้สีดิบอย่าง `bg-blue-500` สีของ theme แก้ที่ `globals.css` ที่เดียว
-- `className` ใช้จัด layout เท่านั้น ห้ามใช้ override สีหรือ typography ของ component ถ้าต้องการหน้าตาแบบใหม่ให้เพิ่ม variant เช่น `variant="success"` ของ Button
+- `className` ใช้จัด layout เท่านั้น ห้ามใช้ override สีหรือ typography ของ component ถ้าต้องการหน้าตาแบบใหม่ให้เพิ่ม variant ใน component เลย ที่มีอยู่แล้ว:
+  - `Button` `variant="success"` (ปุ่มเขียว) และ `size="icon-round"` (ปุ่มกลม 40px แบบใน header)
+  - `InputGroup` `variant="pill"` (ช่องเทาไม่มีขอบ แบบช่องค้นหาใน header)
+  - `DropdownMenuItem` `size="lg"` (รายการใหญ่ ตัวหนังสือ 15px แบบเมนูบัญชีของ Facebook)
+- shadcn CLI จะถามว่าจะเขียนทับ component ที่เราแก้ไว้ไหม (เช่น `button.tsx`) ให้ตอบ no ทุกครั้ง ไม่อย่างนั้น variant ที่เพิ่มไว้จะหาย
 - ระยะห่างใช้ `flex` / `grid` + `gap-*` ห้ามใช้ `space-x-*` / `space-y-*` ส่วนขนาดที่กว้างเท่าสูงใช้ `size-*`
 - class ที่มีเงื่อนไขใช้ `cn()`
 - icon ใน Button ใส่ `data-icon="inline-start"` หรือ `"inline-end"` และไม่ต้องใส่ class ขนาด
