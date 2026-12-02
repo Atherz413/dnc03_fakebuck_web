@@ -9,3 +9,8 @@ export interface User {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface LoginResult {
+  // A JWT; its exp claim says when it expires.
+  accessToken: string;
+}

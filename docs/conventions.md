@@ -30,11 +30,13 @@ src/
 ├── app/                      # route เท่านั้น: page, layout, metadata
 │   ├── (auth)/               # route group ที่ใช้ layout เดียวกัน
 │   │   ├── layout.tsx
+│   │   ├── login/page.tsx
 │   │   └── register/page.tsx
 │   ├── layout.tsx
 │   └── globals.css           # theme (สี Facebook) และ CSS variables
 ├── components/
 │   ├── ui/                   # component จาก shadcn CLI
+│   ├── form-error.tsx        # Alert แสดง error ของทั้งฟอร์ม
 │   └── logo.tsx              # component ที่ใช้ร่วมกันหลาย feature
 ├── features/
 │   └── <feature>/
@@ -44,7 +46,9 @@ src/
 │       ├── schemas/          # zod schema          <name>.schema.ts
 │       └── types.ts          # type ของ feature
 └── lib/
-    ├── api.ts                # axios instance, ApiError
+    ├── api.ts                # axios instance, ApiError, toFieldErrors (server)
+    ├── session.ts            # cookie เก็บ access token (server)
+    ├── form.ts               # setServerErrors, CONNECTION_ERROR (client)
     └── utils.ts              # cn
 ```
 
@@ -115,15 +119,27 @@ type XxxActionResult =
     };
 ```
 
-- แปลง `error.code` เป็นข้อความภาษาไทยที่ field ที่เกี่ยวข้อง เช่น `EMAIL_ALREADY_EXISTS` → `email` ส่วน `VALIDATION_ERROR` ให้ไปที่ field ตาม `details[].field`
+- แปลง `error.code` เป็นข้อความภาษาไทยที่ field ที่เกี่ยวข้อง เช่น `EMAIL_ALREADY_EXISTS` → `email` ส่วน `VALIDATION_ERROR` ใช้ `toFieldErrors(error, ['email', 'password'])` จาก `lib/api.ts` ที่แปลงตาม `details[].field`
+- error ที่บอกใบ้ว่าอีเมลไหนมีบัญชี เช่น `INVALID_CREDENTIALS` ให้คืนเป็น `formError` ไม่ผูกกับ field
 - error ที่ไม่ใช่ของ field ใดให้คืนเป็น `formError` ข้อความกลาง ๆ
 - log แค่ `status` กับ `code` ห้าม log ทั้ง error object หรือ input
-- ถ้าจะใช้ `redirect()` ให้เรียกนอก `try/catch`
+- ห้ามใช้ `redirect()` ใน action ที่เรียกจากฟอร์ม เพราะ redirect ทำให้ฝั่ง client ได้ promise ที่ reject แล้ว `try/catch` ฝั่ง client จะจับไปเป็น error เชื่อมต่อ ให้คืน `{ ok: true }` แล้วให้ client เปลี่ยนหน้าเอง
 
 ### Client
 
 - เรียก action ใน `try/catch` ถ้าเข้า catch แปลว่าเชื่อมต่อ Next.js server ไม่ได้ ให้แสดงเป็น form error
-- form error เก็บใน `form.setError('root.server', …)` แล้วแสดงด้วย `<Alert variant="destructive">` เป็นอันแรกใน `FieldGroup` RHF จะล้าง root error ให้เองตอน submit ครั้งถัดไป
+- ถ้าได้ `{ ok: true }` แล้วต้องเปลี่ยนหน้า ให้เรียก `startTransition(() => router.push(…))` (`useRouter` จาก `next/navigation`) `isPending` จะค้างอยู่จนหน้าใหม่ขึ้น
+- ผลลัพธ์ที่ไม่สำเร็จส่งให้ `setServerErrors(form.setError, result)` จาก `lib/form.ts` ซึ่งใส่ error ทีละ field และเก็บ `formError` เป็น root error (`root.server`) RHF จะล้าง root error ให้เองตอน submit ครั้งถัดไป
+- แสดง form error ด้วย `<FormError message={form.formState.errors.root?.server?.message} />` เป็นอันแรกใน `FieldGroup`
+
+## Session
+
+- หลัง login action เก็บ access token ของ API ใน cookie `access_token` ผ่าน `setAccessToken()` ใน `lib/session.ts` ห้ามเก็บ token ไว้ที่อื่น เช่น `localStorage` หรือ state ฝั่ง client
+- cookie เป็น `httpOnly`, `sameSite: 'lax'`, `path: '/'` และเปิด `secure` เฉพาะ production
+- อายุ cookie คำนวณจาก claim `exp` ของ token เพราะ API บอกว่าห้าม hard-code อายุ token
+  - ตั้งด้วย `maxAge` ห้ามใช้ `expires` เพราะ `expires` อิงนาฬิกาเครื่องผู้ใช้ซึ่งอาจคลาด
+  - ให้หมดก่อน token 30 วินาที (`EXPIRY_BUFFER_SECONDS`) และห้ามให้อยู่นานกว่า token
+- web ไม่ได้ตรวจลายเซ็นของ token แค่อ่าน `exp` เพื่อตั้งอายุ cookie คนที่ตรวจจริงคือ API
 
 ## Server Actions
 
