@@ -1,7 +1,7 @@
 'use server';
 
 import { z } from 'zod';
-import { ApiError } from '@/lib/api';
+import { ApiError, toFieldErrors } from '@/lib/api';
 import { registerUser } from '../api/auth.api';
 import {
   registerSchema,
@@ -66,7 +66,7 @@ function toFailure(error: unknown): RegisterActionResult {
   }
 
   if (error.code === 'VALIDATION_ERROR') {
-    const fieldErrors = toFieldErrors(error);
+    const fieldErrors = toFieldErrors(error, ['email', 'password']);
 
     if (Object.keys(fieldErrors).length > 0) {
       return { ok: false, fieldErrors };
@@ -76,21 +76,4 @@ function toFailure(error: unknown): RegisterActionResult {
   // Status and code only; ApiError carries no request data.
   console.error(`registerAction: API error ${error.status} ${error.code}`);
   return { ok: false, fieldErrors: {}, formError: FORM_ERROR };
-}
-
-const FORM_FIELDS = new Set<string>(['email', 'password']);
-
-// The API names fields after the request body; keep the first message per
-// field the form has.
-function toFieldErrors(error: ApiError): RegisterFieldErrors {
-  const fieldErrors: RegisterFieldErrors = {};
-
-  for (const { field, message } of error.details) {
-    if (FORM_FIELDS.has(field)) {
-      const name = field as keyof RegisterFieldErrors;
-      fieldErrors[name] ??= message;
-    }
-  }
-
-  return fieldErrors;
 }

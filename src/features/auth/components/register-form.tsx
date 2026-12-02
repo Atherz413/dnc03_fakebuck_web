@@ -1,10 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CircleAlertIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, AlertTitle } from '@/components/ui/alert';
+import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { CONNECTION_ERROR, setServerErrors } from '@/lib/form';
 import {
   registerAction,
   type RegisterActionResult,
@@ -25,8 +26,6 @@ import {
   type RegisterFormValues,
 } from '../schemas/register.schema';
 
-const CONNECTION_ERROR = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง';
-
 export function RegisterForm() {
   const form = useForm<RegisterFormInput, unknown, RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -35,6 +34,7 @@ export function RegisterForm() {
     defaultValues: { email: '', password: '', confirmPassword: '' },
   });
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
 
   function onSubmit(values: RegisterFormValues) {
     startTransition(async () => {
@@ -43,45 +43,29 @@ export function RegisterForm() {
       try {
         result = await registerAction(values);
       } catch (error) {
-        // The action never throws, so this is the Next.js server being
-        // unreachable or crashing. Show it here instead of the error boundary.
+        // Show it in the form instead of the error boundary.
         console.error(error);
         form.setError('root.server', { message: CONNECTION_ERROR });
         return;
       }
 
-      if (!result.ok) {
-        const names = Object.keys(result.fieldErrors) as Array<
-          keyof RegisterFormInput
-        >;
-
-        for (const name of names) {
-          const message = result.fieldErrors[name];
-
-          if (message) {
-            form.setError(name, { type: 'server', message });
-          }
-        }
-
-        // A root error is cleared by RHF on the next submit.
-        if (result.formError) {
-          form.setError('root.server', { message: result.formError });
-        }
+      if (result.ok) {
+        // Navigate from here rather than redirect() in the action: a redirect
+        // rejects the action call, which the catch above would treat as a
+        // connection error. Calling push inside startTransition keeps
+        // isPending true until /login has rendered.
+        startTransition(() => router.push('/login'));
+        return;
       }
+
+      setServerErrors(form.setError, result);
     });
   }
-
-  const formError = form.formState.errors.root?.server?.message;
 
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
       <FieldGroup>
-        {formError && (
-          <Alert variant="destructive">
-            <CircleAlertIcon />
-            <AlertTitle>{formError}</AlertTitle>
-          </Alert>
-        )}
+        <FormError message={form.formState.errors.root?.server?.message} />
         <Controller
           name="email"
           control={form.control}

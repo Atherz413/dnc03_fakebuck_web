@@ -76,3 +76,21 @@ function toApiError(error: unknown): ApiError {
 api.interceptors.response.use(undefined, (error: unknown) =>
   Promise.reject(toApiError(error)),
 );
+
+// Maps the details of a VALIDATION_ERROR to a form's fields, keeping the first
+// message per field. The API names fields after the request body; details for
+// fields the form doesn't have are dropped.
+export function toFieldErrors<F extends string>(
+  error: ApiError,
+  fields: readonly F[],
+): Partial<Record<F, string>> {
+  const fieldErrors: Partial<Record<F, string>> = {};
+
+  for (const { field, message } of error.details) {
+    if ((fields as readonly string[]).includes(field)) {
+      fieldErrors[field as F] ??= message;
+    }
+  }
+
+  return fieldErrors;
+}

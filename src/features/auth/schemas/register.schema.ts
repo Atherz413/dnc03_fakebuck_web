@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { emailSchema } from './email.schema';
 
 // Mirrors the rules of POST /auth/register in the api repo; the API stays the
 // source of truth.
@@ -14,12 +15,7 @@ const passwordFields = z.object({
 
 export const registerSchema = z
   .object({
-    email: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .min(1, 'กรุณากรอกอีเมล')
-      .pipe(z.email('รูปแบบอีเมลไม่ถูกต้อง').max(254, 'อีเมลต้องไม่เกิน 254 ตัวอักษร')),
+    email: emailSchema,
     ...passwordFields.shape,
   })
   .refine((data) => data.password === data.confirmPassword, {
