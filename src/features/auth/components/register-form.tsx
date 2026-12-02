@@ -11,6 +11,7 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { registerAction } from '../actions/register.action';
 import {
   registerSchema,
   type RegisterFormInput,
@@ -25,9 +26,22 @@ export function RegisterForm() {
     defaultValues: { email: '', password: '', confirmPassword: '' },
   });
 
-  function onSubmit(values: RegisterFormValues) {
-    // Placeholder until the form calls the API.
-    console.log('register', { email: values.email });
+  async function onSubmit(values: RegisterFormValues) {
+    const result = await registerAction(values);
+
+    if (!result.ok) {
+      const names = Object.keys(result.fieldErrors) as Array<
+        keyof RegisterFormInput
+      >;
+
+      for (const name of names) {
+        const message = result.fieldErrors[name];
+
+        if (message) {
+          form.setError(name, { type: 'server', message });
+        }
+      }
+    }
   }
 
   return (
