@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +12,7 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { registerAction } from '../actions/register.action';
 import {
   registerSchema,
@@ -25,23 +27,26 @@ export function RegisterForm() {
     mode: 'onTouched',
     defaultValues: { email: '', password: '', confirmPassword: '' },
   });
+  const [isPending, startTransition] = useTransition();
 
-  async function onSubmit(values: RegisterFormValues) {
-    const result = await registerAction(values);
+  function onSubmit(values: RegisterFormValues) {
+    startTransition(async () => {
+      const result = await registerAction(values);
 
-    if (!result.ok) {
-      const names = Object.keys(result.fieldErrors) as Array<
-        keyof RegisterFormInput
-      >;
+      if (!result.ok) {
+        const names = Object.keys(result.fieldErrors) as Array<
+          keyof RegisterFormInput
+        >;
 
-      for (const name of names) {
-        const message = result.fieldErrors[name];
+        for (const name of names) {
+          const message = result.fieldErrors[name];
 
-        if (message) {
-          form.setError(name, { type: 'server', message });
+          if (message) {
+            form.setError(name, { type: 'server', message });
+          }
         }
       }
-    }
+    });
   }
 
   return (
@@ -109,7 +114,8 @@ export function RegisterForm() {
             </Field>
           )}
         />
-        <Button type="submit" variant="success" size="lg">
+        <Button type="submit" variant="success" size="lg" disabled={isPending}>
+          {isPending && <Spinner data-icon="inline-start" />}
           สมัครใช้งาน
         </Button>
       </FieldGroup>
