@@ -3,6 +3,7 @@
 import { HouseIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Suspense } from 'react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -29,12 +30,27 @@ function isActive(pathname: string, href: string): boolean {
 // The tabs in the middle of the header: the current one is blue with a bar
 // along the bottom edge.
 export function HeaderNav() {
-  const pathname = usePathname();
+  // usePathname() suspends on pages whose path is known only at request time
+  // (a dynamic segment such as /profile/[userId]), and the build fails
+  // without a boundary. The fallback, with no tab active, goes into the
+  // prerendered shell.
+  return (
+    <Suspense fallback={<NavTabs pathname={null} />}>
+      <CurrentNavTabs />
+    </Suspense>
+  );
+}
 
+function CurrentNavTabs() {
+  return <NavTabs pathname={usePathname()} />;
+}
+
+// pathname is null while it isn't known yet: no tab is active then.
+function NavTabs({ pathname }: { pathname: string | null }) {
   return (
     <nav aria-label="เมนูหลัก" className="hidden h-full md:flex">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
+        const active = pathname !== null && isActive(pathname, href);
 
         return (
           <Tooltip key={href}>
