@@ -119,6 +119,10 @@ Server Component  →  features/<f>/load-<name>  →  features/<f>/api  →  …
   - error ที่หมายถึงไม่พบข้อมูล (เช่น `USER_NOT_FOUND`) เรียก `notFound()` แล้วแสดง `not-found.tsx` ของ route
   - `UNAUTHENTICATED` เรียก `redirectIfUnauthenticated(error)` ซึ่งพาไป `/api/session/expired`
   - error อื่น throw ต่อให้ `error.tsx` แสดงข้อความพร้อมปุ่ม "ลองใหม่" (prop ชื่อ `retry` ไม่ใช่ `reset`)
+- ผู้ใช้ที่ login อยู่ใช้ `getCurrentUser()` จาก `features/auth/current-user.ts` ห้ามเรียก `getMe()` ตรง ๆ ในหน้า
+  - ทำงานแบบตัว load ข้างบน และห่อด้วย `cache()` ทุกจุดใน request เดียวกันจึงยิง `/auth/me` ครั้งเดียว
+  - ไม่ใช้ `'use cache: private'` เพราะจะเก็บผู้ใช้ไว้ในเบราว์เซอร์หลายนาที บัญชีที่ถูกลบหรือ token ที่หมดอายุจะยังแสดงอยู่
+  - ข้อยกเว้นเดียวคือ `/api/session/expired` ที่เรียก `getMe()` ตรง ๆ เพราะต้องดู error เอง ถ้าใช้ `getCurrentUser()` จะ redirect วนกลับมาที่ตัวเอง
 - `redirect()` ทำงานด้วยการ throw ห้ามเรียกใน `try` ที่ catch ทุกอย่าง
 
 ## Error
