@@ -58,7 +58,8 @@ src/
 │       └── types.ts          # type ของ feature
 └── lib/
     ├── api.ts                # axios instance, ApiError, toFieldErrors (server)
-    ├── session.ts            # cookie เก็บ access token, authHeaders, redirectIfUnauthenticated (server)
+    ├── session.ts            # cookie เก็บ access token, getAccessToken (server)
+    ├── auth-redirect.ts      # redirectIfUnauthenticated, SESSION_EXPIRED_PATH (server)
     ├── form.ts               # setServerErrors, CONNECTION_ERROR (client)
     └── utils.ts              # cn
 ```
@@ -102,7 +103,10 @@ Server Component  →  features/<f>/load-<name>  →  features/<f>/api  →  …
 - ฟังก์ชันในชั้น api ต้องแกะซอง `{ data }` ของ API ก่อนคืนค่า
 - ส่ง body โดยเลือก field เอง ห้ามส่ง object จากฟอร์มไปทั้งก้อน เช่น อย่าให้ `confirmPassword` หลุดไป
 - web ประกาศ type ของตัวเองใน `features/<f>/types.ts` ห้าม import type จาก repo `api` วันที่ส่งมาทาง JSON ใช้ type `string`
-- endpoint ที่ต้อง login ส่ง `headers: await authHeaders()` จาก `lib/session.ts` ซึ่งอ่าน token จาก cookie ถ้าไม่มี cookie ก็ไม่ใส่ header แล้ว API จะตอบ `401` เอง
+- request interceptor ใน `lib/api.ts` ใส่ `Authorization: Bearer <token>` ให้ทุก request เอง โดยอ่าน token จาก cookie ผ่าน `getAccessToken()` ใน `lib/session.ts` ฟังก์ชันในชั้น api จึงไม่ต้องส่ง header เอง
+  - ถ้าไม่มี cookie ก็ไม่ใส่ header แล้ว API จะตอบ `401` เอง ส่วน route ที่ไม่ต้อง login (register, login) ไม่สนใจ header นี้
+  - interceptor อ่าน cookie ของ request จึงเรียก API ได้แค่ใน Server Component, Server Action และ Route Handler ห้ามเรียกใน `'use cache'`
+  - `lib/session.ts` ห้าม import อะไรจาก `lib/api.ts` เพราะ `api.ts` import `session.ts` อยู่แล้ว ของที่ต้องใช้ `ApiError` คู่กับ session (เช่น `redirectIfUnauthenticated`) ให้อยู่ใน `lib/auth-redirect.ts`
 - ค่าจาก URL (เช่น `params`) ที่ใส่ใน path ของ API ต้องผ่าน `encodeURIComponent` ไม่อย่างนั้นค่าอย่าง `../auth/me` จะกลายเป็นการเรียก route อื่นของ API
 
 ## หน้าที่โหลดข้อมูล (Server Component)

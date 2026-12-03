@@ -1,6 +1,7 @@
 import 'server-only';
 
 import axios, { isAxiosError } from 'axios';
+import { getAccessToken } from './session';
 
 // Only the Next.js server talks to the API (BFF): a Client Component that
 // imports this module fails the build instead of leaking API_URL.
@@ -14,6 +15,20 @@ export const api = axios.create({
   baseURL,
   timeout: 10_000,
   headers: { 'Content-Type': 'application/json' },
+});
+
+// Every request goes as the signed-in user, so an endpoint that needs sign-in
+// can't be called without the token by mistake. Public routes (register,
+// login) ignore the header. Without a cookie there is no header, and the API
+// answers 401 UNAUTHENTICATED as for a bad token.
+api.interceptors.request.use(async (config) => {
+  const token = await getAccessToken();
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
+  return config;
 });
 
 // Response envelopes of the NestJS API.

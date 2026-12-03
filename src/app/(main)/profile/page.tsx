@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getMe } from '@/features/auth/api/auth.api';
 import type { User } from '@/features/auth/types';
-import { redirectIfUnauthenticated } from '@/lib/session';
+import { redirectIfUnauthenticated } from '@/lib/auth-redirect';
 
 export const metadata: Metadata = {
   title: 'โปรไฟล์ | Fakebuck',
