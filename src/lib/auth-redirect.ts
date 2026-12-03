@@ -8,7 +8,7 @@ import { ApiError } from './api';
 
 // A Route Handler that deletes the cookie, then goes to /login. Pages can't
 // delete cookies, and /login with the cookie still set bounces back to /.
-export const SESSION_EXPIRED_PATH = '/session-expired';
+export const SESSION_EXPIRED_PATH = '/api/session/expired';
 
 // For pages: the API rejected the token (expired, or its user is gone), so
 // sign the user out instead of showing an error. Returns for any other error.

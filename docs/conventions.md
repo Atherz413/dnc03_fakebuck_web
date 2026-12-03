@@ -40,7 +40,7 @@ src/
 │   │       ├── loading.tsx   # skeleton (Suspense boundary) ของทั้งสองหน้า
 │   │       ├── error.tsx     # API ล่ม ฯลฯ มีปุ่มลองใหม่
 │   │       └── [userId]/     # page.tsx และ not-found.tsx
-│   ├── session-expired/      # route.ts: ลบ cookie แล้วไป /login
+│   ├── api/session/expired/  # route.ts: ลบ cookie แล้วไป /login
 │   ├── layout.tsx
 │   └── globals.css           # theme (สี Facebook) และ CSS variables
 ├── components/
@@ -65,6 +65,7 @@ src/
 ```
 
 - `app/` มีแค่การประกอบหน้า ส่วน logic และ form อยู่ใน `features/<feature>/`
+- Route Handler (`route.ts`) อยู่ใต้ `app/api/` เสมอ เช่น `/api/session/expired` เพื่อแยก path ของ handler ออกจากหน้าเว็บ
 - component ที่ใช้แค่ feature เดียวอยู่ใน feature นั้น ถ้าใช้หลาย feature ค่อยย้ายไป `components/`
 
 ## การตั้งชื่อ
@@ -116,7 +117,7 @@ Server Component  →  features/<f>/load-<name>  →  features/<f>/api  →  …
 - หน้าเรียก API ผ่าน `features/<f>/load-<name>.ts` (เช่น `loadProfile`) ไม่เรียกชั้น api ตรง ๆ ตัว load:
   - ห่อด้วย `cache()` ของ React เพื่อให้ page กับ `generateMetadata` ใช้ request เดียวกัน
   - error ที่หมายถึงไม่พบข้อมูล (เช่น `USER_NOT_FOUND`) เรียก `notFound()` แล้วแสดง `not-found.tsx` ของ route
-  - `UNAUTHENTICATED` เรียก `redirectIfUnauthenticated(error)` ซึ่งพาไป `/session-expired`
+  - `UNAUTHENTICATED` เรียก `redirectIfUnauthenticated(error)` ซึ่งพาไป `/api/session/expired`
   - error อื่น throw ต่อให้ `error.tsx` แสดงข้อความพร้อมปุ่ม "ลองใหม่" (prop ชื่อ `retry` ไม่ใช่ `reset`)
 - `redirect()` ทำงานด้วยการ throw ห้ามเรียกใน `try` ที่ catch ทุกอย่าง
 
@@ -175,7 +176,7 @@ type XxxActionResult =
   - proxy ปล่อย Server Action (มี header `next-action`) ผ่านเสมอ action ที่ต้อง login ต้องจัดการเองเมื่อ API ตอบ 401
   - ชื่อ cookie อยู่ใน `lib/session-cookie.ts` ให้ proxy import ได้โดยไม่ดึง `next/headers` และ `server-only` จาก `lib/session.ts` มาด้วย
 - logout คือ `logoutAction()` ที่เรียก `clearAccessToken()` ลบ cookie อย่างเดียว เพราะ API ไม่มีที่ให้ยกเลิก token ตัว token จึงยังใช้ได้จนหมดอายุ จากนั้น client ไป `/login` ด้วย `startTransition(() => router.push('/login'))`
-- ถ้า API ตอบ `UNAUTHENTICATED` ตอน render หน้า (token หมดอายุ หรือบัญชีถูกลบ) ให้ไป `/session-expired` ซึ่งเป็น Route Handler ที่เรียก `clearAccessToken()` แล้ว redirect ไป `/login`
+- ถ้า API ตอบ `UNAUTHENTICATED` ตอน render หน้า (token หมดอายุ หรือบัญชีถูกลบ) ให้ไป `/api/session/expired` ซึ่งเป็น Route Handler ที่เรียก `clearAccessToken()` แล้ว redirect ไป `/login`
   - route นี้ถาม `/auth/me` ก่อน แล้วลบ cookie เฉพาะเมื่อ API ตอบ `UNAUTHENTICATED` ถ้า token ยังใช้ได้หรือ API ล่มจะกลับไป `/` โดยไม่ลบ เพราะเป็น `GET` ที่เว็บไหนก็ลิงก์มาได้ ถ้าลบทุกครั้งจะใช้บังคับให้ผู้ใช้ logout ได้ (logout CSRF)
   - ต้องผ่าน Route Handler เพราะ Server Component ลบ cookie ไม่ได้ และถ้าไป `/login` ตรง ๆ ทั้งที่ cookie ยังอยู่ proxy จะส่งกลับมา `/`
 
