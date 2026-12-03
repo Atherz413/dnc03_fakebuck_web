@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { api, type ApiSuccess } from '@/lib/api';
-import { authHeaders } from '@/lib/session';
 import type { Profile } from '../types';
 
 // Throws ApiError on failure; USER_NOT_FOUND for an unknown id or one that
@@ -11,7 +10,6 @@ export async function getProfile(userId: string): Promise<Profile> {
   // one path segment instead of reaching another API route.
   const res = await api.get<ApiSuccess<Profile>>(
     `/users/${encodeURIComponent(userId)}`,
-    { headers: await authHeaders() },
   );
 
   return res.data.data;

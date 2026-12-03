@@ -3,7 +3,7 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ApiError } from '@/lib/api';
-import { redirectIfUnauthenticated } from '@/lib/session';
+import { redirectIfUnauthenticated } from '@/lib/auth-redirect';
 import { getProfile } from './api/profile.api';
 import type { Profile } from './types';
 

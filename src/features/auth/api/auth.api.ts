@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { api, type ApiSuccess } from '@/lib/api';
-import { authHeaders } from '@/lib/session';
 import type { LoginResult, User } from '../types';
 
 export interface RegisterUserInput {
@@ -42,12 +41,10 @@ export async function loginUser({
   return res.data.data;
 }
 
-// The signed-in user, from the access token cookie. Throws ApiError on
+// The signed-in user (lib/api sends the cookie's token). Throws ApiError on
 // failure; UNAUTHENTICATED when the token is missing, invalid or expired.
 export async function getMe(): Promise<User> {
-  const res = await api.get<ApiSuccess<User>>('/auth/me', {
-    headers: await authHeaders(),
-  });
+  const res = await api.get<ApiSuccess<User>>('/auth/me');
 
   return res.data.data;
 }
