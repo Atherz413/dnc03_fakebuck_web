@@ -34,7 +34,13 @@ src/
 │   │   └── register/page.tsx
 │   ├── (main)/               # หน้าของคนที่ login แล้ว ใช้ header ร่วมกัน
 │   │   ├── layout.tsx
-│   │   └── page.tsx          # หน้า home
+│   │   ├── page.tsx          # หน้า home
+│   │   └── profile/
+│   │       ├── page.tsx      # /profile พาไป /profile/<id ของตัวเอง>
+│   │       ├── loading.tsx   # skeleton (Suspense boundary) ของทั้งสองหน้า
+│   │       ├── error.tsx     # API ล่ม ฯลฯ มีปุ่มลองใหม่
+│   │       └── [userId]/     # page.tsx และ not-found.tsx
+│   ├── session-expired/      # route.ts: ลบ cookie แล้วไป /login
 │   ├── layout.tsx
 │   └── globals.css           # theme (สี Facebook) และ CSS variables
 ├── components/
@@ -48,10 +54,11 @@ src/
 │       ├── api/              # เรียก NestJS API     <feature>.api.ts
 │       ├── components/       # UI ของ feature       <name>.tsx
 │       ├── schemas/          # zod schema          <name>.schema.ts
+│       ├── load-<name>.ts    # โหลดข้อมูลให้หน้า (Server Component) แปลง error เป็น notFound/redirect
 │       └── types.ts          # type ของ feature
 └── lib/
     ├── api.ts                # axios instance, ApiError, toFieldErrors (server)
-    ├── session.ts            # cookie เก็บ access token (server)
+    ├── session.ts            # cookie เก็บ access token, authHeaders, redirectIfUnauthenticated (server)
     ├── form.ts               # setServerErrors, CONNECTION_ERROR (client)
     └── utils.ts              # cn
 ```
@@ -85,7 +92,8 @@ src/
 Browser ไม่เรียก NestJS API ตรง ทุก request ผ่าน Next.js server ก่อน
 
 ```
-Client Component  →  Server Action  →  features/<f>/api  →  lib/api (axios)  →  NestJS API
+Client Component  →  Server Action             →  features/<f>/api  →  lib/api (axios)  →  NestJS API
+Server Component  →  features/<f>/load-<name>  →  features/<f>/api  →  …
 ```
 
 - `API_URL` เป็นค่าฝั่ง server เท่านั้น ห้ามใส่ prefix `NEXT_PUBLIC_` ค่าตัวอย่างอยู่ใน `.env.example`
@@ -94,6 +102,19 @@ Client Component  →  Server Action  →  features/<f>/api  →  lib/api (axios
 - ฟังก์ชันในชั้น api ต้องแกะซอง `{ data }` ของ API ก่อนคืนค่า
 - ส่ง body โดยเลือก field เอง ห้ามส่ง object จากฟอร์มไปทั้งก้อน เช่น อย่าให้ `confirmPassword` หลุดไป
 - web ประกาศ type ของตัวเองใน `features/<f>/types.ts` ห้าม import type จาก repo `api` วันที่ส่งมาทาง JSON ใช้ type `string`
+- endpoint ที่ต้อง login ส่ง `headers: await authHeaders()` จาก `lib/session.ts` ซึ่งอ่าน token จาก cookie ถ้าไม่มี cookie ก็ไม่ใส่ header แล้ว API จะตอบ `401` เอง
+- ค่าจาก URL (เช่น `params`) ที่ใส่ใน path ของ API ต้องผ่าน `encodeURIComponent` ไม่อย่างนั้นค่าอย่าง `../auth/me` จะกลายเป็นการเรียก route อื่นของ API
+
+## หน้าที่โหลดข้อมูล (Server Component)
+
+- `cacheComponents` เปิดอยู่ การอ่าน cookie หรือ `params` ที่รู้ค่าตอน request เท่านั้น ต้องอยู่ใต้ `<Suspense>` ไม่อย่างนั้น `next build` พัง ให้ใส่ `loading.tsx` เป็น skeleton ของหน้า แล้ว `await params` ใน page ได้เลย
+- component ที่ใช้ `usePathname()` ใน layout ร่วม (เช่น `HeaderNav`) ต้องห่อ `<Suspense>` เองด้วย เพราะในหน้าที่มี dynamic segment ค่า pathname จะยังไม่รู้ตอน prerender
+- หน้าเรียก API ผ่าน `features/<f>/load-<name>.ts` (เช่น `loadProfile`) ไม่เรียกชั้น api ตรง ๆ ตัว load:
+  - ห่อด้วย `cache()` ของ React เพื่อให้ page กับ `generateMetadata` ใช้ request เดียวกัน
+  - error ที่หมายถึงไม่พบข้อมูล (เช่น `USER_NOT_FOUND`) เรียก `notFound()` แล้วแสดง `not-found.tsx` ของ route
+  - `UNAUTHENTICATED` เรียก `redirectIfUnauthenticated(error)` ซึ่งพาไป `/session-expired`
+  - error อื่น throw ต่อให้ `error.tsx` แสดงข้อความพร้อมปุ่ม "ลองใหม่" (prop ชื่อ `retry` ไม่ใช่ `reset`)
+- `redirect()` ทำงานด้วยการ throw ห้ามเรียกใน `try` ที่ catch ทุกอย่าง
 
 ## Error
 
@@ -150,6 +171,8 @@ type XxxActionResult =
   - proxy ปล่อย Server Action (มี header `next-action`) ผ่านเสมอ action ที่ต้อง login ต้องจัดการเองเมื่อ API ตอบ 401
   - ชื่อ cookie อยู่ใน `lib/session-cookie.ts` ให้ proxy import ได้โดยไม่ดึง `next/headers` และ `server-only` จาก `lib/session.ts` มาด้วย
 - logout คือ `logoutAction()` ที่เรียก `clearAccessToken()` ลบ cookie อย่างเดียว เพราะ API ไม่มีที่ให้ยกเลิก token ตัว token จึงยังใช้ได้จนหมดอายุ จากนั้น client ไป `/login` ด้วย `startTransition(() => router.push('/login'))`
+- ถ้า API ตอบ `UNAUTHENTICATED` ตอน render หน้า (token หมดอายุ หรือบัญชีถูกลบ) ให้ไป `/session-expired` ซึ่งเป็น Route Handler ที่เรียก `clearAccessToken()` แล้ว redirect ไป `/login`
+  - ต้องผ่าน Route Handler เพราะ Server Component ลบ cookie ไม่ได้ และถ้าไป `/login` ตรง ๆ ทั้งที่ cookie ยังอยู่ proxy จะส่งกลับมา `/`
 
 ## Server Actions
 
@@ -204,6 +227,7 @@ type XxxActionResult =
 - class ที่มีเงื่อนไขใช้ `cn()`
 - icon ใน Button ใส่ `data-icon="inline-start"` หรือ `"inline-end"` และไม่ต้องใส่ class ขนาด
 - ข้อความแจ้งเตือนใช้ `Alert` ห้ามสร้าง `div` จัดสไตล์เอง
+- หน้าที่ไม่มีอะไรให้แสดงหรือโหลดไม่สำเร็จ (`not-found.tsx`, `error.tsx`) ใช้ `Empty` ส่วน `loading.tsx` ใช้ `Skeleton` วางให้รูปร่างเหมือนหน้าจริง
 - Button ไม่มี prop `isLoading` ให้ประกอบเองจาก `Spinner` + `disabled`
 
 ## ภาษาและ comment

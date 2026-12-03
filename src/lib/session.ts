@@ -1,7 +1,30 @@
 import 'server-only';
 
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { ApiError } from './api';
 import { ACCESS_TOKEN_COOKIE } from './session-cookie';
+
+// A Route Handler that deletes the cookie, then goes to /login. Pages can't
+// delete cookies, and /login with the cookie still set bounces back to /.
+export const SESSION_EXPIRED_PATH = '/session-expired';
+
+// Headers for calling the API as the signed-in user. Without a cookie there
+// is no header, and the API answers 401 UNAUTHENTICATED as for a bad token.
+export async function authHeaders(): Promise<Record<string, string>> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
+
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+// For pages: the API rejected the token (expired, or its user is gone), so
+// sign the user out instead of showing an error. Returns for any other error.
+export function redirectIfUnauthenticated(error: unknown): void {
+  if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
+    redirect(SESSION_EXPIRED_PATH);
+  }
+}
 
 // The cookie goes this many seconds before the token does, so a request sent
 // just before expiry doesn't reach the API with an expired token.

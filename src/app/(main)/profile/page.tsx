@@ -1,34 +1,25 @@
 import type { Metadata } from 'next';
-import { ProfileHeader } from '@/features/profile/components/profile-header';
-import { ProfileIntro } from '@/features/profile/components/profile-intro';
-import type { Profile } from '@/features/profile/types';
+import { redirect } from 'next/navigation';
+import { getMe } from '@/features/auth/api/auth.api';
+import type { User } from '@/features/auth/types';
+import { redirectIfUnauthenticated } from '@/lib/session';
 
 export const metadata: Metadata = {
   title: 'โปรไฟล์ | Fakebuck',
 };
 
-// Placeholder until the page loads the signed-in user from the API: shaped
-// like a newly registered user, who has no name, bio or pictures yet.
-const PLACEHOLDER_PROFILE: Profile = {
-  displayName: null,
-  bio: null,
-  profileImageUrl: null,
-  coverImageUrl: null,
-  createdAt: '2026-12-01T05:30:00.000Z',
-};
+// "Your profile" in the account menu links here, because the header doesn't
+// load the user and so can't link to /profile/<id> itself.
+export default async function MyProfilePage() {
+  let me: User;
 
-export default function ProfilePage() {
-  const profile = PLACEHOLDER_PROFILE;
+  try {
+    me = await getMe();
+  } catch (error) {
+    redirectIfUnauthenticated(error);
+    throw error;
+  }
 
-  return (
-    <>
-      <ProfileHeader profile={profile} />
-      {/* Left: intro. Right: kept empty for posts, as on Facebook. */}
-      <div className="mx-auto grid max-w-5xl gap-4 p-4 md:grid-cols-5">
-        <div className="md:col-span-2">
-          <ProfileIntro profile={profile} />
-        </div>
-      </div>
-    </>
-  );
+  // Outside the try: redirect() works by throwing.
+  redirect(`/profile/${me.id}`);
 }
