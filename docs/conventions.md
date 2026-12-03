@@ -172,6 +172,7 @@ type XxxActionResult =
   - ชื่อ cookie อยู่ใน `lib/session-cookie.ts` ให้ proxy import ได้โดยไม่ดึง `next/headers` และ `server-only` จาก `lib/session.ts` มาด้วย
 - logout คือ `logoutAction()` ที่เรียก `clearAccessToken()` ลบ cookie อย่างเดียว เพราะ API ไม่มีที่ให้ยกเลิก token ตัว token จึงยังใช้ได้จนหมดอายุ จากนั้น client ไป `/login` ด้วย `startTransition(() => router.push('/login'))`
 - ถ้า API ตอบ `UNAUTHENTICATED` ตอน render หน้า (token หมดอายุ หรือบัญชีถูกลบ) ให้ไป `/session-expired` ซึ่งเป็น Route Handler ที่เรียก `clearAccessToken()` แล้ว redirect ไป `/login`
+  - route นี้ถาม `/auth/me` ก่อน แล้วลบ cookie เฉพาะเมื่อ API ตอบ `UNAUTHENTICATED` ถ้า token ยังใช้ได้หรือ API ล่มจะกลับไป `/` โดยไม่ลบ เพราะเป็น `GET` ที่เว็บไหนก็ลิงก์มาได้ ถ้าลบทุกครั้งจะใช้บังคับให้ผู้ใช้ logout ได้ (logout CSRF)
   - ต้องผ่าน Route Handler เพราะ Server Component ลบ cookie ไม่ได้ และถ้าไป `/login` ตรง ๆ ทั้งที่ cookie ยังอยู่ proxy จะส่งกลับมา `/`
 
 ## Server Actions
